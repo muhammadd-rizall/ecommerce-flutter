@@ -1,3 +1,4 @@
+import 'package:ecomerce_flutter/model/model_cart.dart';
 import 'package:ecomerce_flutter/model/model_product.dart';
 import 'package:ecomerce_flutter/service/api_service.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,19 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     _fetchProductDetails();
   }
 
+  // Helper: konversi harga ke double
+  double parsePrice(dynamic price) {
+    if (price is String) {
+      return double.tryParse(price) ?? 0;
+    } else if (price is int) {
+      return price.toDouble();
+    } else if (price is double) {
+      return price;
+    } else {
+      return 0;
+    }
+  }
+
   void _fetchProductDetails() async {
     try {
       final product = await _productService.getProductDetail(widget.productId);
@@ -47,17 +61,25 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   void _addToCart() async {
     if (_product == null) return;
+
     setState(() => _isAddingToCart = true);
+
     try {
-      // ✅ CATATAN: Saat ini addToCart di ProductService tidak menerima quantity
-      // Anda perlu memanggil addToCart() sebanyak _quantity kali
-      // ATAU ubah backend untuk support quantity
-      
-      for (int i = 0; i < _quantity; i++) {
-        await _productService.addToCart(_product!.id);
-      }
-      
+      final item = ModelCartItem(
+        id: _product!.id,
+        name: _product!.name,
+        quantity: _quantity,
+        price: parsePrice(_product!.price),
+      );
+
+      final cartService = CartService();
+      final updatedCart = await cartService.addToCart(
+        1, // ganti 1 dengan userId login
+        item,
+      );
+
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
@@ -66,7 +88,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  '$_quantity x ${_product!.name} berhasil ditambahkan',
+                  '${item.quantity} x ${item.name} berhasil ditambahkan',
                   style: const TextStyle(fontSize: 14),
                 ),
               ),
@@ -81,6 +103,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           duration: const Duration(seconds: 2),
         ),
       );
+
+      setState(() => _quantity = 1);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -122,7 +146,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       backgroundColor: Colors.white,
       body: CustomScrollView(
         slivers: [
-          // App Bar with Image
           SliverAppBar(
             expandedHeight: 320,
             pinned: true,
@@ -168,8 +191,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               ),
             ),
           ),
-
-          // Content
           SliverToBoxAdapter(
             child: Container(
               decoration: const BoxDecoration(
@@ -184,7 +205,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Product Name
                     Text(
                       _product!.name,
                       style: const TextStyle(
@@ -195,15 +215,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-
-                    // Price and Rating Row
                     Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 10,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                           decoration: BoxDecoration(
                             color: Colors.green.shade50,
                             borderRadius: BorderRadius.circular(12),
@@ -213,7 +228,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                             ),
                           ),
                           child: Text(
-                            'Rp ${_product!.price}',
+                            'Rp ${parsePrice(_product!.price).toStringAsFixed(0)}',
                             style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
@@ -223,21 +238,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         ),
                         const Spacer(),
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           decoration: BoxDecoration(
                             color: Colors.amber.shade50,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Row(
                             children: [
-                              Icon(
-                                Icons.star,
-                                color: Colors.amber.shade600,
-                                size: 20,
-                              ),
+                              Icon(Icons.star, color: Colors.amber.shade600, size: 20),
                               const SizedBox(width: 4),
                               Text(
                                 '4.8',
@@ -252,10 +260,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         ),
                       ],
                     ),
-
                     const SizedBox(height: 28),
-
-                    // Description Section
                     const Text(
                       'Deskripsi Produk',
                       style: TextStyle(
@@ -272,10 +277,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         fontSize: 15,
                       ),
                     ),
-
                     const SizedBox(height: 32),
-
-                    // Quantity Selector
                     Row(
                       children: [
                         const Text(
@@ -296,16 +298,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               IconButton(
                                 icon: const Icon(Icons.remove),
                                 onPressed: () {
-                                  if (_quantity > 1) {
-                                    setState(() => _quantity--);
-                                  }
+                                  if (_quantity > 1) setState(() => _quantity--);
                                 },
                                 color: Colors.grey.shade700,
                               ),
                               Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                ),
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
                                 child: Text(
                                   '$_quantity',
                                   style: const TextStyle(
@@ -316,9 +314,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               ),
                               IconButton(
                                 icon: const Icon(Icons.add),
-                                onPressed: () {
-                                  setState(() => _quantity++);
-                                },
+                                onPressed: () => setState(() => _quantity++),
                                 color: Colors.blue.shade700,
                               ),
                             ],
@@ -326,7 +322,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         ),
                       ],
                     ),
-
                     const SizedBox(height: 80),
                   ],
                 ),
@@ -335,8 +330,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           ),
         ],
       ),
-
-      // Bottom Add to Cart Button
       bottomNavigationBar: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(

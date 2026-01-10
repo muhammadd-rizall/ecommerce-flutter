@@ -1,70 +1,54 @@
-import 'package:ecomerce_flutter/screen/review/review_list_page.dart';
-import 'package:ecomerce_flutter/screen/user/user_list_page.dart';
+import 'package:ecomerce_flutter/screen/auth/login.dart';
+import 'package:ecomerce_flutter/screen/main_page.dart';
 import 'package:flutter/material.dart';
-import 'package:ecomerce_flutter/screen/product_list_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  static _MyAppState? of(BuildContext context) =>
+      context.findAncestorStateOfType<_MyAppState>();
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  bool _isLoggedIn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkLogin();
+  }
+
+  Future<void> _checkLogin() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _isLoggedIn = prefs.getString('token') != null;
+    });
+  }
+
+  void updateLoginStatus(bool status) {
+    setState(() {
+      _isLoggedIn = status;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'E-Commerce Demo',
       debugShowCheckedModeBanner: false,
-      home: MainPage(),
-    );
-  }
-}
-
-class MainPage extends StatefulWidget {
-  @override
-  State<MainPage> createState() => _MainPageState();
-}
-
-class _MainPageState extends State<MainPage> {
-  int _currentIndex = 0;
-
-  final List<Widget> _pages = [
-    ProductListPage(),
-    ReviewListPage(),
-    UserListPage(), 
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: _pages[_currentIndex],
-
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        selectedItemColor: Colors.deepPurple,
-        unselectedItemColor: Colors.grey,
-
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.shopping_bag),
-            label: "Products",
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.reviews),
-            label: "Reviews",
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person),
-            label: "User",
-          ),
-        ],
-
-        onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
+      theme: ThemeData(
+        primarySwatch: Colors.deepPurple,
       ),
+      home: _isLoggedIn ? MainPage() : const LoginPage(),
     );
   }
 }

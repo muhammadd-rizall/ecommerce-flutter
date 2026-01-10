@@ -1,37 +1,29 @@
-// To parse this JSON data, do
-//
-//     final modelReview = modelReviewFromJson(jsonString);
-
-import 'dart:convert';
-
-List<ModelReview> modelReviewFromJson(String str) => List<ModelReview>.from(json.decode(str).map((x) => ModelReview.fromJson(x)));
-
-String modelReviewToJson(List<ModelReview> data) => json.encode(List<dynamic>.from(data.map((x) => x.toJson())));
-
 class ModelReview {
-    int id;
-    int productId;
-    int rating;
-    String review;
+  final String id;
+  final int productId;
+  final String review;
+  final int rating;
 
-    ModelReview({
-        required this.id,
-        required this.productId,
-        required this.rating,
-        required this.review,
-    });
+  ModelReview({
+    required this.id,
+    required this.productId,
+    required this.review,
+    required this.rating,
+  });
 
-    factory ModelReview.fromJson(Map<String, dynamic> json) => ModelReview(
-        id: json["id"],
-        productId: json["product_id"],
-        rating: json["rating"],
-        review: json["review"],
+  factory ModelReview.fromJson(Map<String, dynamic> json) {
+    return ModelReview(
+      id: json['id'] ?? '',
+      productId: json['product_id'] ?? 0,
+      review: json['review'] ?? '',
+      rating: json['rating'] ?? 0,
     );
+  }
 
-    Map<String, dynamic> toJson() => {
-        "id": id,
-        "product_id": productId,
-        "rating": rating,
-        "review": review,
-    };
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'product_id': productId,
+        'review': review,
+        'rating': rating,
+      };
 }

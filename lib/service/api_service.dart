@@ -1,33 +1,92 @@
 import 'dart:convert';
+
+import 'package:ecomerce_flutter/model/model_cart.dart';
 import 'package:ecomerce_flutter/model/model_product.dart';
 import 'package:ecomerce_flutter/model/model_review.dart';
 import 'package:ecomerce_flutter/model/model_user.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
 
 class ProductService {
   static const String baseUrl = 'http://10.0.2.2:3000/products';
 
+  /// =========================
+  /// GET LIST PRODUCT
+  /// =========================
   Future<List<ModulProduct>> getProducts() async {
     final response = await http.get(Uri.parse(baseUrl));
 
     if (response.statusCode == 200) {
-      return modulProductFromJson(response.body);
+      final Map<String, dynamic> jsonData = jsonDecode(response.body);
+      final List list = jsonData['data'];
+
+      return list.map((e) => ModulProduct.fromJson(e)).toList();
     } else {
-      throw Exception('Gagal mengambil data produk. Status: ${response.statusCode}');
+      throw Exception('Gagal mengambil data produk');
     }
   }
 
+  /// =========================
+  /// GET DETAIL PRODUCT
+  /// =========================
   Future<ModulProduct> getProductDetail(int id) async {
     final response = await http.get(Uri.parse('$baseUrl/$id'));
 
     if (response.statusCode == 200) {
-      return ModulProduct.fromJson(jsonDecode(response.body));
+      final jsonResponse = jsonDecode(response.body);
+
+      // ✅ Ambil object di dalam "data"
+      return ModulProduct.fromJson(jsonResponse['data']);
     } else {
       throw Exception('Gagal mengambil detail produk');
     }
   }
 
-  /// Add to cart melalui product service
+  /// =========================
+  /// CREATE PRODUCT
+  /// =========================
+  Future<void> createProduct(ModulProduct product) async {
+    final response = await http.post(
+      Uri.parse(baseUrl),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(product.toJson()),
+    );
+
+    if (response.statusCode != 201 && response.statusCode != 200) {
+      throw Exception('Gagal menambahkan produk');
+    }
+  }
+
+  /// =========================
+  /// UPDATE PRODUCT
+  /// =========================
+  Future<void> updateProduct(int id, ModulProduct product) async {
+    final response = await http.put(
+      Uri.parse('$baseUrl/$id'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(product.toJson()),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception('Gagal mengupdate produk');
+    }
+  }
+
+  /// =========================
+  /// DELETE PRODUCT
+  /// =========================
+  Future<void> deleteProduct(int id) async {
+    final response = await http.delete(Uri.parse('$baseUrl/$id'));
+
+    if (response.statusCode != 200) {
+      throw Exception('Gagal menghapus produk');
+    }
+  }
+
+  /// =========================
+  /// ADD TO CART (OPTIONAL)
+  /// =========================
   Future<Map<String, dynamic>> addToCart(int productId) async {
     final response = await http.post(
       Uri.parse('$baseUrl/$productId/add-to-cart'),
@@ -37,7 +96,7 @@ class ProductService {
     if (response.statusCode == 200) {
       return jsonDecode(response.body);
     } else {
-      throw Exception('Gagal menambahkan ke cart. Status: ${response.statusCode}');
+      throw Exception('Gagal menambahkan ke cart');
     }
   }
 }
@@ -47,169 +106,248 @@ class ProductService {
 //////////////////////////////////////////////////////////
 
 class CartService {
-  static const String cartBaseUrl = 'http://10.0.2.2:8000/carts';
-  static const String checkoutUrl = 'http://10.0.2.2:8000/checkout';
+  // URL base sesuai Docker + Android Emulator
+  static const String baseUrl = "http://10.0.2.2:5000";
 
-  /// GET semua item cart
-  Future<Map<String, dynamic>> getCarts() async {
-    final response = await http.get(Uri.parse(cartBaseUrl));
+  /// GET all cart items for a user
+  Future<ModelCart> getCart(int userId) async {
+    final url = Uri.parse('$baseUrl/carts/$userId');
+    final response = await http.get(url);
 
     if (response.statusCode == 200) {
-      return jsonDecode(response.body);
+      return ModelCart.fromJson(jsonDecode(response.body));
+    } else if (response.statusCode == 404) {
+      throw Exception('Cart tidak ditemukan');
     } else {
-      throw Exception("Gagal mengambil data cart. Status: ${response.statusCode}");
+      throw Exception(
+          'Gagal mengambil cart: ${response.statusCode} ${response.body}');
     }
   }
 
-  /// GET detail cart berdasarkan ID
-  Future<Map<String, dynamic>> getCartDetail(int id) async {
-    final response = await http.get(Uri.parse('$cartBaseUrl/$id'));
+  /// ADD item to cart
+  Future<ModelCart> addToCart(int userId, ModelCartItem item) async {
+    final url = Uri.parse('$baseUrl/carts/$userId');
+    final response = await http.post(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(item.toJson()), // pastikan field: id, name, price, quantity
+    );
 
     if (response.statusCode == 200) {
-      return jsonDecode(response.body);
+      return ModelCart.fromJson(jsonDecode(response.body));
     } else {
-      throw Exception("Gagal mengambil detail cart. Status: ${response.statusCode}");
+      throw Exception(
+          'Gagal menambah item ke cart: ${response.statusCode} ${response.body}');
     }
   }
 
-  /// DELETE cart by ID
-  Future<Map<String, dynamic>> deleteCart(int id) async {
-    final response = await http.delete(Uri.parse('$cartBaseUrl/$id'));
+  /// DELETE item from cart
+  Future<ModelCart> deleteCartItem(int userId, int itemId) async {
+    final url = Uri.parse('$baseUrl/carts/$userId/$itemId');
+    final response = await http.delete(url);
 
     if (response.statusCode == 200) {
-      return jsonDecode(response.body);
-    } else if (response.statusCode == 204) {
-      return {'message': 'Item berhasil dihapus'};
+      final jsonBody = jsonDecode(response.body);
+      return ModelCart.fromJson(jsonBody['cart']);
+    } else if (response.statusCode == 404) {
+      final jsonBody = jsonDecode(response.body);
+      throw Exception(jsonBody['message'] ?? 'Item tidak ditemukan');
     } else {
-      throw Exception("Gagal menghapus item dari cart. Status: ${response.statusCode}");
-    }
-  }
-
-  /// Checkout
-  Future<Map<String, dynamic>> checkout() async {
-    final response = await http.post(Uri.parse(checkoutUrl));
-
-    if (response.statusCode == 200) {
-      return jsonDecode(response.body);
-    } else {
-      throw Exception('Checkout gagal. Status: ${response.statusCode}');
+      throw Exception(
+          'Gagal menghapus item: ${response.statusCode} ${response.body}');
     }
   }
 }
-
 
 ////////////////////////////////////////////////////////////
 //                  REVIEW SERVICE                      //
 ////////////////////////////////////////////////////////////
 class ReviewService {
-  static const String baseUrl = "http://10.0.2.2:5002/reviews";
+  // Hanya root URL FastAPI
+  static const String baseUrl = "http://10.0.2.2:5002";
 
-  /// GET ALL REVIEWS
+  // GET semua review
   Future<List<ModelReview>> getAllReviews() async {
-    final response = await http.get(Uri.parse(baseUrl));
-
+    final response = await http.get(Uri.parse('$baseUrl/reviews')); // /reviews
     if (response.statusCode == 200) {
-      return modelReviewFromJson(response.body);
+      final data = jsonDecode(response.body);
+      List reviews = data['data'] ?? [];
+      return reviews.map((e) => ModelReview.fromJson(e)).toList();
     } else {
-      throw Exception("Gagal mengambil data review");
+      throw Exception(
+        "Gagal mengambil data review: ${response.statusCode} - ${response.body}",
+      );
     }
   }
 
-  /// GET REVIEW BY ID
-  Future<ModelReview> getReviewById(int id) async {
-    final response = await http.get(Uri.parse("$baseUrl/$id"));
-
+  // GET review berdasarkan productId
+  Future<List<ModelReview>> getReviewsByProduct(int productId) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/reviews/$productId'),
+    ); // /reviews/{productId}
     if (response.statusCode == 200) {
-      return ModelReview.fromJson(jsonDecode(response.body));
+      final data = jsonDecode(response.body);
+      List reviews = data['data'] ?? [];
+      return reviews.map((e) => ModelReview.fromJson(e)).toList();
     } else {
-      throw Exception("Review tidak ditemukan");
+      throw Exception(
+        "Gagal mengambil review untuk product $productId: ${response.statusCode} - ${response.body}",
+      );
     }
   }
 
-  /// GET REVIEW BY PRODUCT ID
-  Future<List<ModelReview>> getReviewByProductId(int productId) async {
-    final response = await http.get(Uri.parse("$baseUrl/product/$productId"));
-
-    if (response.statusCode == 200) {
-      return modelReviewFromJson(response.body);
-    } else {
-      throw Exception("Gagal mengambil review berdasarkan product");
-    }
-  }
-
-  /// CREATE REVIEW
-  Future<bool> createReview(ModelReview review) async {
+  // POST review
+  Future<ModelReview> createReview({
+    required int productId,
+    required String review,
+    required int rating,
+  }) async {
     final response = await http.post(
-      Uri.parse(baseUrl),
-      headers: {"Content-Type": "application/json"},
-      body: jsonEncode(review.toJson()),
+      Uri.parse('$baseUrl/review'), // /review sesuai FastAPI
+      headers: {"Content-Type": "application/x-www-form-urlencoded"},
+      body: {
+        "product_id": productId.toString(),
+        "review": review,
+        "rating": rating.toString(),
+      },
     );
 
-    return response.statusCode == 201;
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return ModelReview.fromJson(data['data']);
+    } else {
+      throw Exception(
+        "Gagal membuat review: ${response.statusCode} - ${response.body}",
+      );
+    }
   }
 }
-
 
 //////////////////////////////////////////////////////////////
 //                  USER SERVICE                      //
 //////////////////////////////////////////////////////////////
 class UserService {
-  // Ganti dengan base URL server kamu
-  static const String baseUrl = 'http://10.0.2.2:4000/users';
+  static const String baseUrl = "http://10.0.2.2:4000";
 
-  /// GET semua user
-  Future<List<ModelUser>> getUsers() async {
-    final response = await http.get(Uri.parse(baseUrl));
+  /// GET ALL USERS
+  Future<List<ModelUser>> getAllUsers() async {
+    final response = await http.get(Uri.parse('$baseUrl/users'));
 
     if (response.statusCode == 200) {
-      final body = json.decode(response.body);
-
-      // Jika API Anda return: { status: true, data: [] }
-      final list = body is Map && body['data'] != null ? body['data'] : body;
-
-      return List<ModelUser>.from(list.map((x) => ModelUser.fromJson(x)));
+      return ModelUser.listFromJson(response.body);
     } else {
-      throw Exception("Gagal mengambil data: ${response.statusCode}");
+      throw Exception('Gagal mengambil data users: ${response.statusCode}');
     }
   }
 
-  /// GET user by ID
+  /// GET USER BY ID
   Future<ModelUser> getUserById(int id) async {
-    final response = await http.get(Uri.parse('$baseUrl/$id'));
+    final response = await http.get(Uri.parse('$baseUrl/users/$id'));
 
     if (response.statusCode == 200) {
-      return ModelUser.fromJson(json.decode(response.body));
+      return ModelUser.fromJson(jsonDecode(response.body));
+    } else if (response.statusCode == 404) {
+      throw Exception('User tidak ditemukan');
     } else {
-      throw Exception("User tidak ditemukan");
+      throw Exception('Gagal mengambil data user: ${response.statusCode}');
     }
   }
 
-  /// POST tambah user baru
-  Future<bool> createUser(ModelUser user) async {
+  /// CREATE USER
+ Future<ModelUser> createUser(ModelUser user, {required String password}) async {
     final response = await http.post(
-      Uri.parse(baseUrl),
-      headers: {"Content-Type": "application/json"},
-      body: json.encode(user.toJson()),
+      Uri.parse('$baseUrl/users'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(user.toJson(password: password)),
     );
 
-    return response.statusCode == 201 || response.statusCode == 200;
+    if (response.statusCode == 201) {
+      return ModelUser.fromJson(jsonDecode(response.body));
+    } else if (response.statusCode == 409) {
+      throw Exception('Email sudah terdaftar');
+    } else {
+      throw Exception('Gagal membuat user: ${response.statusCode}');
+    }
   }
 
-  /// PUT update user
-  Future<bool> updateUser(ModelUser user) async {
-    final response = await http.put(
-      Uri.parse('$baseUrl/${user.id}'),
-      headers: {"Content-Type": "application/json"},
-      body: json.encode(user.toJson()),
+  /// DELETE USER
+  Future<void> deleteUser(int id) async {
+    final response = await http.delete(Uri.parse('$baseUrl/users/$id'));
+
+    if (response.statusCode == 200) {
+      return;
+    } else if (response.statusCode == 404) {
+      throw Exception('User tidak ditemukan');
+    } else {
+      throw Exception('Gagal menghapus user: ${response.statusCode}');
+    }
+  }
+}
+
+class AuthService {
+  static const String baseUrl = "http://10.0.2.2:4000";
+
+  /// REGISTER
+  Future<ModelUser> register({
+    required String name,
+    required String email,
+    required String password,
+    String role = "customer",
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/register'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'name': name,
+        'email': email,
+        'password': password,
+        'role': role,
+      }),
     );
 
-    return response.statusCode == 200;
+    if (response.statusCode == 201) {
+      return ModelUser.fromJson(jsonDecode(response.body));
+    } else if (response.statusCode == 409) {
+      throw Exception('Email sudah terdaftar');
+    } else {
+      throw Exception('Gagal register: ${response.statusCode}');
+    }
   }
 
-  /// DELETE user
-  Future<bool> deleteUser(int id) async {
-    final response = await http.delete(Uri.parse('$baseUrl/$id'));
+  /// LOGIN
+  Future<ModelUser> login({
+    required String email,
+    required String password,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/login'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'email': email, 'password': password}),
+    );
 
-    return response.statusCode == 200 || response.statusCode == 204;
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('token', data['token']); // simpan token
+
+      // return user info
+      return ModelUser.fromJson(data['user']);
+    } else if (response.statusCode == 401) {
+      throw Exception('Email atau password salah');
+    } else {
+      throw Exception('Gagal login: ${response.statusCode}');
+    }
+  }
+
+  /// LOGOUT
+  Future<void> logout() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('token');
+  }
+
+  /// CEK TOKEN LOGIN
+  Future<bool> isLoggedIn() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('token') != null;
   }
 }

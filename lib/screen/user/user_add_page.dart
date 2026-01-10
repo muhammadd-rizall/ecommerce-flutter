@@ -13,6 +13,7 @@ class _UserAddPageState extends State<UserAddPage> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController nameC = TextEditingController();
   final TextEditingController emailC = TextEditingController();
+  final TextEditingController passwordC = TextEditingController();
   String role = "user";
   bool loading = false;
 
@@ -22,10 +23,11 @@ class _UserAddPageState extends State<UserAddPage> {
   void dispose() {
     nameC.dispose();
     emailC.dispose();
+    passwordC.dispose();
     super.dispose();
   }
 
-  /// Warna role sebagai Color biasa
+  // Warna role
   Color _getRoleColor(String role) {
     switch (role.toLowerCase()) {
       case 'admin':
@@ -45,6 +47,17 @@ class _UserAddPageState extends State<UserAddPage> {
         return Icons.edit;
       default:
         return Icons.person;
+    }
+  }
+
+  String _getRoleDescription(String role) {
+    switch (role.toLowerCase()) {
+      case 'admin':
+        return 'Administrator memiliki akses penuh ke semua fitur sistem';
+      case 'editor':
+        return 'Editor dapat mengelola dan mengedit konten';
+      default:
+        return 'User memiliki akses standar ke aplikasi';
     }
   }
 
@@ -78,7 +91,7 @@ class _UserAddPageState extends State<UserAddPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header Info Card
+                // Header Info
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
@@ -101,11 +114,7 @@ class _UserAddPageState extends State<UserAddPage> {
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Icon(
-                          Icons.person_add,
-                          color: Colors.blue,
-                          size: 28,
-                        ),
+                        child: Icon(Icons.person_add, color: Colors.blue, size: 28),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -137,26 +146,13 @@ class _UserAddPageState extends State<UserAddPage> {
                 const SizedBox(height: 24),
 
                 // Name Field
-                Text(
-                  'Nama Lengkap',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.grey.shade800,
-                  ),
-                ),
+                Text('Nama Lengkap', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.grey.shade800)),
                 const SizedBox(height: 12),
                 Container(
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 6, offset: const Offset(0, 2))],
                   ),
                   child: TextFormField(
                     controller: nameC,
@@ -164,40 +160,23 @@ class _UserAddPageState extends State<UserAddPage> {
                       labelText: "Nama",
                       hintText: "Masukkan nama lengkap",
                       prefixIcon: const Icon(Icons.person_outline, color: Colors.blue),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                       filled: true,
                       fillColor: Colors.white,
                     ),
-                    validator: (v) =>
-                        v == null || v.isEmpty ? "Nama wajib diisi" : null,
+                    validator: (v) => v == null || v.isEmpty ? "Nama wajib diisi" : null,
                   ),
                 ),
                 const SizedBox(height: 20),
 
                 // Email Field
-                Text(
-                  'Alamat Email',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.grey.shade800,
-                  ),
-                ),
+                Text('Alamat Email', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.grey.shade800)),
                 const SizedBox(height: 12),
                 Container(
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 6, offset: const Offset(0, 2))],
                   ),
                   child: TextFormField(
                     controller: emailC,
@@ -206,10 +185,7 @@ class _UserAddPageState extends State<UserAddPage> {
                       labelText: "Email",
                       hintText: "user@example.com",
                       prefixIcon: const Icon(Icons.email_outlined, color: Colors.blue),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                       filled: true,
                       fillColor: Colors.white,
                     ),
@@ -222,124 +198,63 @@ class _UserAddPageState extends State<UserAddPage> {
                 ),
                 const SizedBox(height: 20),
 
-                // Role Field
-                Text(
-                  'Role User',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.grey.shade800,
-                  ),
-                ),
+                // Password Field
+                Text('Password', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.grey.shade800)),
                 const SizedBox(height: 12),
                 Container(
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 6, offset: const Offset(0, 2))],
+                  ),
+                  child: TextFormField(
+                    controller: passwordC,
+                    obscureText: true,
+                    decoration: InputDecoration(
+                      labelText: "Password",
+                      hintText: "Masukkan password",
+                      prefixIcon: const Icon(Icons.lock_outline, color: Colors.blue),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      filled: true,
+                      fillColor: Colors.white,
+                    ),
+                    validator: (v) {
+                      if (v == null || v.isEmpty) return "Password wajib diisi";
+                      if (v.length < 6) return "Password minimal 6 karakter";
+                      return null;
+                    },
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // Role Field
+                Text('Role User', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.grey.shade800)),
+                const SizedBox(height: 12),
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 6, offset: const Offset(0, 2))],
                   ),
                   child: DropdownButtonFormField<String>(
                     value: role,
                     decoration: InputDecoration(
                       labelText: "Role",
-                      prefixIcon: Icon(
-                        _getRoleIcon(role),
-                        color: roleColor,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
+                      prefixIcon: Icon(_getRoleIcon(role), color: roleColor),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                       filled: true,
                       fillColor: Colors.white,
                     ),
                     items: const [
-                      DropdownMenuItem(
-                        value: "user",
-                        child: Row(
-                          children: [
-                            Icon(Icons.person, size: 18),
-                            SizedBox(width: 10),
-                            Text("User"),
-                          ],
-                        ),
-                      ),
-                      DropdownMenuItem(
-                        value: "admin",
-                        child: Row(
-                          children: [
-                            Icon(Icons.admin_panel_settings, size: 18),
-                            SizedBox(width: 10),
-                            Text("Admin"),
-                          ],
-                        ),
-                      ),
-                      DropdownMenuItem(
-                        value: "editor",
-                        child: Row(
-                          children: [
-                            Icon(Icons.edit, size: 18),
-                            SizedBox(width: 10),
-                            Text("Editor"),
-                          ],
-                        ),
-                      ),
-                      DropdownMenuItem(
-                        value: "Seller",
-                        child: Row(
-                          children: [
-                            Icon(Icons.edit, size: 18),
-                            SizedBox(width: 10),
-                            Text("Seller"),
-                          ],
-                        ),
-                      ),
+                      DropdownMenuItem(value: "user", child: Text("User")),
+                      DropdownMenuItem(value: "admin", child: Text("Admin")),
+                      DropdownMenuItem(value: "editor", child: Text("Editor")),
+                      DropdownMenuItem(value: "seller", child: Text("Seller")),
                     ],
-                    onChanged: (value) => setState(() {
-                      role = value!;
-                    }),
+                    onChanged: (value) => setState(() => role = value!),
                   ),
                 ),
                 const SizedBox(height: 24),
-
-                // Role Description Card (FIX SHADE ERROR)
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: roleColor.withOpacity(0.05), // shade50
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: roleColor.withOpacity(0.20), // shade200
-                      width: 1,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.info_outline,
-                        color: roleColor.withOpacity(0.80), // shade700
-                        size: 20,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          _getRoleDescription(role),
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: roleColor.withOpacity(0.80), // shade700
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 32),
 
                 // Submit Button
                 SizedBox(
@@ -353,52 +268,45 @@ class _UserAddPageState extends State<UserAddPage> {
 
                               ModelUser newUser = ModelUser(
                                 id: 0,
-                                name: nameC.text,
-                                email: emailC.text,
+                                name: nameC.text.trim(),
+                                email: emailC.text.trim(),
                                 role: role,
                               );
 
-                              final ok = await api.createUser(newUser);
+                              try {
+                                await api.createUser(newUser, password: passwordC.text.trim());
+                                setState(() => loading = false);
+                                if (!mounted) return;
 
-                              setState(() => loading = false);
-
-                              if (!mounted) return;
-
-                              if (ok) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: const Text("User berhasil ditambahkan"),
-                                    backgroundColor: Colors.green,
+                                    backgroundColor: Colors.green.shade600,
                                   ),
                                 );
                                 Navigator.pop(context);
-                              } else {
+                              } catch (e) {
+                                setState(() => loading = false);
+                                if (!mounted) return;
+
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: const Text("Gagal menambah user"),
-                                    backgroundColor: Colors.red,
+                                    content: Text("Gagal menambah user: $e"),
+                                    backgroundColor: Colors.red.shade600,
                                   ),
                                 );
                               }
                             }
                           },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blue,
+                      backgroundColor: Colors.blue.shade700,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     child: loading
                         ? const CircularProgressIndicator(color: Colors.white)
-                        : const Text(
-                            "Simpan User",
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
+                        : const Text("Simpan User", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -408,16 +316,5 @@ class _UserAddPageState extends State<UserAddPage> {
         ),
       ),
     );
-  }
-
-  String _getRoleDescription(String role) {
-    switch (role.toLowerCase()) {
-      case 'admin':
-        return 'Administrator memiliki akses penuh ke semua fitur sistem';
-      case 'editor':
-        return 'Editor dapat mengelola dan mengedit konten';
-      default:
-        return 'User memiliki akses standar ke aplikasi';
-    }
   }
 }

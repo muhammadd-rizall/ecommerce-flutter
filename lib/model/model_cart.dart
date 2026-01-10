@@ -1,13 +1,41 @@
 import 'dart:convert';
 
-ModelCart modelCartFromJson(String str) =>
-    ModelCart.fromJson(json.decode(str));
+class ModelCartItem {
+  final int id;
+  final String name;
+  int quantity;
+  final double price;
 
-String modelCartToJson(ModelCart data) =>
-    json.encode(data.toJson());
+  ModelCartItem({
+    required this.id,
+    required this.name,
+    required this.quantity,
+    required this.price,
+  });
+
+  factory ModelCartItem.fromJson(Map<String, dynamic> json) {
+    return ModelCartItem(
+      id: json['id'] ?? 0,
+      name: json['name'] ?? '',
+      quantity: json['quantity'] ?? 1,
+      price: (json['price'] is int)
+          ? (json['price'] as int).toDouble()
+          : (json['price'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'quantity': quantity,
+      'price': price,
+    };
+  }
+}
 
 class ModelCart {
-  List<Item> items;
+  List<ModelCartItem> items;
   double total;
 
   ModelCart({
@@ -15,41 +43,38 @@ class ModelCart {
     required this.total,
   });
 
-  factory ModelCart.fromJson(Map<String, dynamic> json) => ModelCart(
-        items: List<Item>.from(json["items"].map((x) => Item.fromJson(x))),
-        total: json["total"]?.toDouble(),
-      );
+  factory ModelCart.fromJson(Map<String, dynamic> json) {
+    final itemsJson = json['items'] as List? ?? [];
+    final parsedItems = itemsJson.map((e) {
+      if (e is Map<String, dynamic>) {
+        return ModelCartItem.fromJson(e);
+      } else if (e is Map) {
+        // fallback jika Map<dynamic, dynamic>
+        return ModelCartItem.fromJson(Map<String, dynamic>.from(e));
+      } else {
+        return ModelCartItem(id: 0, name: '', quantity: 1, price: 0.0);
+      }
+    }).toList();
 
-  Map<String, dynamic> toJson() => {
-        "items": List<dynamic>.from(items.map((x) => x.toJson())),
-        "total": total,
-      };
-}
+    double totalValue;
+    if (json['total'] is int) {
+      totalValue = (json['total'] as int).toDouble();
+    } else if (json['total'] is double) {
+      totalValue = json['total'] as double;
+    } else {
+      totalValue = 0.0;
+    }
 
-class Item {
-  int id;
-  String name;
-  int quantity;
-  double price;
+    return ModelCart(
+      items: parsedItems,
+      total: totalValue,
+    );
+  }
 
-  Item({
-    required this.id,
-    required this.name,
-    required this.quantity,
-    required this.price,
-  });
-
-  factory Item.fromJson(Map<String, dynamic> json) => Item(
-        id: json["id"],
-        name: json["name"],
-        quantity: json["quantity"],
-        price: json["price"]?.toDouble(),  // FIX: double
-      );
-
-  Map<String, dynamic> toJson() => {
-        "id": id,
-        "name": name,
-        "quantity": quantity,
-        "price": price,
-      };
+  Map<String, dynamic> toJson() {
+    return {
+      'items': items.map((e) => e.toJson()).toList(),
+      'total': total,
+    };
+  }
 }

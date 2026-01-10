@@ -68,10 +68,7 @@ class UserDetailPage extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      roleColor.shade100,
-                      roleColor.shade200,
-                    ],
+                    colors: [roleColor.shade100, roleColor.shade200],
                   ),
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
@@ -252,8 +249,10 @@ class UserDetailPage extends StatelessWidget {
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(context, false),
-                            child: Text('Batal',
-                                style: TextStyle(color: Colors.grey.shade600)),
+                            child: Text(
+                              'Batal',
+                              style: TextStyle(color: Colors.grey.shade600),
+                            ),
                           ),
                           ElevatedButton(
                             onPressed: () => Navigator.pop(context, true),
@@ -268,27 +267,30 @@ class UserDetailPage extends StatelessWidget {
 
                     if (confirmed != true) return;
 
-                    final ok = await api.deleteUser(user.id);
+                    try {
+                      await api.deleteUser(user.id); // <-- Sesuai UserService
 
-                    if (!context.mounted) return;
+                      if (!context.mounted) return;
 
-                    if (ok) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: const Text("User berhasil dihapus"),
                           backgroundColor: Colors.green.shade600,
                         ),
                       );
+
                       Navigator.pop(context);
-                    } else {
+                    } catch (e) {
+                      if (!context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: const Text("Gagal menghapus user"),
+                          content: Text("Gagal menghapus user: $e"),
                           backgroundColor: Colors.red.shade600,
                         ),
                       );
                     }
                   },
+
                   label: const Text("Hapus User"),
                 ),
               ),
@@ -336,9 +338,10 @@ class UserDetailPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    style: TextStyle(
-                        fontSize: 12, color: Colors.grey.shade600)),
+                Text(
+                  title,
+                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                ),
                 const SizedBox(height: 4),
                 Text(
                   value,

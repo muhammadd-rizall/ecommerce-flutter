@@ -1,9 +1,9 @@
 import 'package:ecomerce_flutter/model/model_cart.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart';// pastikan path ini sesuai
 
 class CartDetailPage extends StatelessWidget {
-  final Item item;
+  final ModelCartItem item;
 
   const CartDetailPage({super.key, required this.item});
 
@@ -62,7 +62,9 @@ class CartDetailPage extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: Text(
-                    item.name.substring(0, 1).toUpperCase(),
+                    item.name.isNotEmpty
+                        ? item.name.substring(0, 1).toUpperCase()
+                        : "?",
                     style: TextStyle(
                       fontSize: 80,
                       fontWeight: FontWeight.bold,
@@ -180,8 +182,6 @@ class CartDetailPage extends StatelessWidget {
                     ),
                   ),
 
-                  
-
                   const SizedBox(height: 32),
                 ],
               ),
@@ -223,7 +223,24 @@ class CartDetailPage extends StatelessWidget {
                   ),
                 ),
               ),
-             
+              const SizedBox(width: 16),
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    // Tambahkan logika checkout di sini
+                  },
+                  icon: const Icon(Icons.payment),
+                  label: const Text("Checkout"),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green.shade700,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -270,5 +287,4 @@ class CartDetailPage extends StatelessWidget {
       ],
     );
   }
-
 }

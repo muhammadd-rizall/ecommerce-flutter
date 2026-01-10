@@ -23,7 +23,7 @@ class _UserListPageState extends State<UserListPage> {
 
   void _loadUsers() {
     setState(() {
-      _future = _api.getUsers();
+      _future = _api.getAllUsers();
     });
   }
 

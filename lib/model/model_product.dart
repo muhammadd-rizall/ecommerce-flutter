@@ -24,13 +24,12 @@ class ModulProduct {
         id: json["id"],
         name: json["name"],
         price: json["price"],
-        description: json["Description"] ?? "",
+        description: json["description"] ?? "",
       );
 
   Map<String, dynamic> toJson() => {
-        "id": id,
         "name": name,
         "price": price,
-        "Description": description,
+        "description": description,
       };
 }
